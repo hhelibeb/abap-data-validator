@@ -117,11 +117,11 @@ CLASS zcl_adata_validator DEFINITION
     DATA: classes_list TYPE sic_t_class_descr.
 
     METHODS: basic_check IMPORTING !rules TYPE ty_rules_t
-                                   !data  TYPE STANDARD TABLE
+                                   !data  TYPE ANY TABLE
                          RAISING   zcx_adv_exception.
 
     METHODS: extend_check IMPORTING !rules TYPE ty_rules_t
-                                    !data  TYPE STANDARD TABLE
+                                    !data  TYPE ANY TABLE
                           RAISING   zcx_adv_exception.
 
     METHODS: is_flat_table IMPORTING !data       TYPE ANY TABLE
@@ -150,9 +150,11 @@ CLASS zcl_adata_validator IMPLEMENTATION.
 
   METHOD basic_check.
 
+    DATA: data_row TYPE int4.
+
     LOOP AT data ASSIGNING FIELD-SYMBOL(<data>).
 
-      DATA(data_row) = sy-tabix.
+      data_row = data_row + 1.
 
       LOOP AT rules ASSIGNING FIELD-SYMBOL(<rule>).
 
@@ -275,9 +277,11 @@ CLASS zcl_adata_validator IMPLEMENTATION.
 
   METHOD extend_check.
 
+    DATA: data_row TYPE int4.
+
     LOOP AT data ASSIGNING FIELD-SYMBOL(<data>).
 
-      DATA(data_row) = sy-tabix.
+      data_row = data_row + 1.
 
       LOOP AT rules ASSIGNING FIELD-SYMBOL(<rule>) WHERE initial_or_empty = abap_false.
 
@@ -359,12 +363,12 @@ CLASS zcl_adata_validator IMPLEMENTATION.
 
     DATA(table_descr) = CAST cl_abap_tabledescr( cl_abap_datadescr=>describe_by_data( data ) ).
 
-    DATA(line_descr) = CAST cl_abap_structdescr( table_descr->get_table_line_type( ) ).
-
-    IF line_descr->type_kind = cl_abap_datadescr=>typekind_struct1.
-      flat = abap_true.
-      RETURN.
-    ENDIF.
+    TRY.
+        DATA(line_descr) = CAST cl_abap_structdescr( table_descr->get_table_line_type( ) ).
+      CATCH cx_sy_move_cast_error.
+        flat = abap_false.
+        RETURN.
+    ENDTRY.
 
     TYPES: BEGIN OF ty_black_list,
              kind TYPE abap_typekind,
@@ -379,12 +383,13 @@ CLASS zcl_adata_validator IMPLEMENTATION.
         ( kind = cl_abap_datadescr=>typekind_intf    )
         ( kind = cl_abap_datadescr=>typekind_iref    )
         ( kind = cl_abap_datadescr=>typekind_oref    )
+        ( kind = cl_abap_datadescr=>typekind_struct1 )
         ( kind = cl_abap_datadescr=>typekind_struct2 )
         ( kind = cl_abap_datadescr=>typekind_table   )
         ( kind = cl_abap_datadescr=>typekind_bref    )
     ).
 
-    LOOP AT line_descr->get_components( ) ASSIGNING FIELD-SYMBOL(<component>).
+    LOOP AT line_descr->get_included_view( ) ASSIGNING FIELD-SYMBOL(<component>).
 
       READ TABLE black_list WITH KEY kind = <component>-type->type_kind TRANSPORTING NO FIELDS.
       IF sy-subrc = 0.

@@ -12,6 +12,7 @@ CLASS ltc_int4_check DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARM
 
     METHODS: invalid_input FOR TESTING.
     METHODS: valid_input FOR TESTING.
+    METHODS: whitespace_only_input FOR TESTING.
 
 ENDCLASS.
 
@@ -78,6 +79,24 @@ CLASS ltc_int4_check IMPLEMENTATION.
       ).
 
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD whitespace_only_input.
+
+    DATA: lv_spaces TYPE string VALUE `   `.
+
+    cl_abap_unit_assert=>assert_equals(
+      act = zcl_adv_int4_check=>is_valid( lv_spaces )
+      exp = abap_false
+      msg = 'Whitespace-only string should be invalid without dumping.'
+    ).
+
+    cl_abap_unit_assert=>assert_equals(
+      act = zcl_adv_int4_check=>is_valid( ` ` )
+      exp = abap_false
+      msg = 'Single space string should be invalid without dumping.'
+    ).
+
   ENDMETHOD.
 
 ENDCLASS.

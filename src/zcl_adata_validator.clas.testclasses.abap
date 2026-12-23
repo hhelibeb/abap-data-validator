@@ -35,6 +35,11 @@ CLASS ltc_validation_check DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVE
     METHODS: check_by_element_illegal_input FOR TESTING.
     METHODS: check_table_by_elements FOR TESTING.
     METHODS: check_table_with_wrong_type FOR TESTING.
+    METHODS: elementary_table_input FOR TESTING.
+    METHODS: nested_flat_struct_input FOR TESTING.
+    METHODS: included_flat_struct_input FOR TESTING.
+    METHODS: sorted_table_input FOR TESTING.
+    METHODS: hashed_table_input FOR TESTING.
 
 ENDCLASS.
 
@@ -525,6 +530,168 @@ CLASS ltc_validation_check IMPLEMENTATION.
     IF sy-subrc <> 0.
       cl_abap_unit_assert=>fail( msg = |Result of row '2' fname 'FIELD1' should be error. | ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD elementary_table_input.
+
+    DATA: elem_table TYPE STANDARD TABLE OF string WITH EMPTY KEY,
+          rules      TYPE zcl_adata_validator=>ty_rules_t.
+
+    elem_table = VALUE #( ( `20200101` ) ).
+
+    DATA(validator) = NEW zcl_adata_validator( ).
+    TRY.
+        DATA(result) = validator->validate(
+          rules = rules
+          data  = elem_table
+        ).
+      CATCH zcx_adv_exception INTO DATA(ex).
+    ENDTRY.
+
+    cl_abap_unit_assert=>assert_bound(
+      act = ex
+      msg = 'Table with elementary line type should raise zcx_adv_exception.'
+    ).
+
+  ENDMETHOD.
+
+  METHOD nested_flat_struct_input.
+
+    TYPES: BEGIN OF ty_sub,
+             a TYPE char10,
+           END OF ty_sub,
+           BEGIN OF ty_nested,
+             field1 TYPE char10,
+             sub    TYPE ty_sub,
+           END OF ty_nested.
+
+    DATA: nested_table TYPE STANDARD TABLE OF ty_nested WITH EMPTY KEY,
+          rules        TYPE zcl_adata_validator=>ty_rules_t.
+
+    nested_table = VALUE #( ( field1 = '20200101' sub = VALUE #( a = 'X' ) ) ).
+
+    DATA(validator) = NEW zcl_adata_validator( ).
+    TRY.
+        DATA(result) = validator->validate(
+          rules = rules
+          data  = nested_table
+        ).
+      CATCH zcx_adv_exception INTO DATA(ex).
+    ENDTRY.
+
+    cl_abap_unit_assert=>assert_bound(
+      act = ex
+      msg = 'Table with nested flat structure component should raise zcx_adv_exception.'
+    ).
+
+  ENDMETHOD.
+
+  METHOD included_flat_struct_input.
+
+    TYPES: BEGIN OF ty_inc,
+             inc_date TYPE char8,
+           END OF ty_inc,
+           BEGIN OF ty_with_inc,
+             field1 TYPE string.
+             INCLUDE TYPE ty_inc.
+    TYPES: END OF ty_with_inc.
+
+    DATA: inc_table TYPE STANDARD TABLE OF ty_with_inc WITH EMPTY KEY,
+          rules     TYPE zcl_adata_validator=>ty_rules_t.
+
+    inc_table = VALUE #(
+      ( field1 = '20200101' inc_date = '20200229' )
+      ( field1 = '20200101' inc_date = '20190229' )
+    ).
+
+    rules = VALUE #(
+      ( fname = 'INC_DATE' required = abap_true user_type = zcl_adata_validator=>c_type_date )
+    ).
+
+    DATA(validator) = NEW zcl_adata_validator( ).
+    TRY.
+        DATA(result) = validator->validate(
+          rules = rules
+          data  = inc_table
+        ).
+      CATCH zcx_adv_exception INTO DATA(ex).
+        cl_abap_unit_assert=>fail( msg = ex->get_text( ) ).
+    ENDTRY.
+
+    cl_abap_unit_assert=>assert_equals( act = lines( result ) exp = 1 ).
+    READ TABLE result WITH KEY row = 2 fname = 'INC_DATE' error = abap_true TRANSPORTING NO FIELDS.
+    cl_abap_unit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
+
+  ENDMETHOD.
+
+  METHOD sorted_table_input.
+
+    DATA: sorted_cases TYPE SORTED TABLE OF ty_case WITH NON-UNIQUE KEY field1,
+          rules        TYPE zcl_adata_validator=>ty_rules_t.
+
+    sorted_cases = VALUE #(
+      ( field1 = '19000000' field6 = 'valid@example.com' )
+      ( field1 = '20200229' field6 = 'invalid_email' )
+    ).
+
+    rules = VALUE #(
+      ( fname = 'FIELD1' required = abap_true user_type = zcl_adata_validator=>c_type_date )
+      ( fname = 'FIELD6' required = abap_true user_type = zcl_adata_validator=>c_type_email )
+    ).
+
+    DATA(validator) = NEW zcl_adata_validator( ).
+    TRY.
+        DATA(result) = validator->validate(
+          rules = rules
+          data  = sorted_cases
+        ).
+      CATCH zcx_adv_exception INTO DATA(ex).
+        cl_abap_unit_assert=>fail( msg = ex->get_text( ) ).
+    ENDTRY.
+
+    cl_abap_unit_assert=>assert_equals( act = lines( result ) exp = 2 ).
+    READ TABLE result WITH KEY row = 1 fname = 'FIELD1' error = abap_true TRANSPORTING NO FIELDS.
+    cl_abap_unit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
+    READ TABLE result WITH KEY row = 2 fname = 'FIELD6' error = abap_true TRANSPORTING NO FIELDS.
+    cl_abap_unit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
+
+  ENDMETHOD.
+
+  METHOD hashed_table_input.
+
+    DATA: hashed_cases TYPE HASHED TABLE OF ty_case WITH UNIQUE KEY field1,
+          rules        TYPE zcl_adata_validator=>ty_rules_t.
+
+    hashed_cases = VALUE #(
+      ( field1 = '19000000' field6 = 'bad1' )
+      ( field1 = '20201132' field6 = 'bad2' )
+    ).
+
+    rules = VALUE #(
+      ( fname = 'FIELD1' required = abap_true user_type = zcl_adata_validator=>c_type_date )
+      ( fname = 'FIELD6' required = abap_true user_type = zcl_adata_validator=>c_type_email )
+    ).
+
+    DATA(validator) = NEW zcl_adata_validator( ).
+    TRY.
+        DATA(result) = validator->validate(
+          rules = rules
+          data  = hashed_cases
+        ).
+      CATCH zcx_adv_exception INTO DATA(ex).
+        cl_abap_unit_assert=>fail( msg = ex->get_text( ) ).
+    ENDTRY.
+
+    cl_abap_unit_assert=>assert_equals( act = lines( result ) exp = 4 ).
+    READ TABLE result WITH KEY row = 1 fname = 'FIELD1' error = abap_true TRANSPORTING NO FIELDS.
+    cl_abap_unit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
+    READ TABLE result WITH KEY row = 2 fname = 'FIELD1' error = abap_true TRANSPORTING NO FIELDS.
+    cl_abap_unit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
+    READ TABLE result WITH KEY row = 1 fname = 'FIELD6' error = abap_true TRANSPORTING NO FIELDS.
+    cl_abap_unit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
+    READ TABLE result WITH KEY row = 2 fname = 'FIELD6' error = abap_true TRANSPORTING NO FIELDS.
+    cl_abap_unit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
 
   ENDMETHOD.
 

@@ -26,6 +26,10 @@ CLASS ZCL_ADV_INT4_CHECK IMPLEMENTATION.
     SHIFT number RIGHT DELETING TRAILING space.
     SHIFT number LEFT DELETING LEADING space.
 
+    IF number IS INITIAL.
+      RETURN.
+    ENDIF.
+
     DATA(len) = strlen( number ) - 1.
 
     IF contains( val = number(1) regex = '[+-]' ).
