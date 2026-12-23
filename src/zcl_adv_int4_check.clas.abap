@@ -42,10 +42,9 @@ CLASS ZCL_ADV_INT4_CHECK IMPLEMENTATION.
 
     IF contains( val = number regex = '[^0]' ). " always valid when a string only contains zero
       SHIFT number LEFT DELETING LEADING '0'.
+    ELSEIF number IS NOT INITIAL.
+      number = '0'.
     ENDIF.
-
-    SHIFT number RIGHT DELETING TRAILING space.
-    SHIFT number LEFT DELETING LEADING space.
 
     IF sign IS NOT INITIAL.
       number = sign && number.

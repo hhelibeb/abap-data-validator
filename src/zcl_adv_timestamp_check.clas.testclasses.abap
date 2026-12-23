@@ -29,6 +29,9 @@ CLASS ltc_timestamp_check IMPLEMENTATION.
         ( data = '201001235960'       valid = abap_false )
         ( data = 'MQSCL2'  valid = abap_false )
         ( data = ''          valid = abap_false )
+        ( data = '20200101120000INVALID00000000000000' valid = abap_false )
+        ( data = '2020010112000099999999999999'        valid = abap_false )
+        ( data = ' 20200101120000'                     valid = abap_false )
     ).
 
     LOOP AT cases ASSIGNING FIELD-SYMBOL(<case>).

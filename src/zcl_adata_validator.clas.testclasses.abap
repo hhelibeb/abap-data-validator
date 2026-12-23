@@ -40,6 +40,7 @@ CLASS ltc_validation_check DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVE
     METHODS: included_flat_struct_input FOR TESTING.
     METHODS: sorted_table_input FOR TESTING.
     METHODS: hashed_table_input FOR TESTING.
+    METHODS: packed_not_timestamp_element FOR TESTING.
 
 ENDCLASS.
 
@@ -692,6 +693,45 @@ CLASS ltc_validation_check IMPLEMENTATION.
     cl_abap_unit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
     READ TABLE result WITH KEY row = 2 fname = 'FIELD6' error = abap_true TRANSPORTING NO FIELDS.
     cl_abap_unit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
+
+  ENDMETHOD.
+
+  METHOD packed_not_timestamp_element.
+
+    DATA(validator) = NEW zcl_adata_validator( ).
+
+    DATA(res_dec) = validator->validate_by_element(
+      data    = '12345'
+      element = 'APPSK'
+    ).
+    cl_abap_unit_assert=>assert_equals(
+      act = res_dec-type
+      exp = zcl_adata_validator=>c_type_packed
+      msg = 'APPSK (DEC 15,0) should be detected as PACKED, not TIMESTAMP.'
+    ).
+    cl_abap_unit_assert=>assert_equals( act = res_dec-valid exp = abap_true ).
+
+    DATA(res_quan_dec) = validator->validate_by_element(
+      data    = '12.345'
+      element = 'JBAMENGE'
+    ).
+    cl_abap_unit_assert=>assert_equals(
+      act = res_quan_dec-type
+      exp = zcl_adata_validator=>c_type_packed
+      msg = 'JBAMENGE (QUAN 15,5) should be detected as PACKED, not TIMESTAMP.'
+    ).
+    cl_abap_unit_assert=>assert_equals( act = res_quan_dec-valid exp = abap_true ).
+
+    DATA(res_quan_time) = validator->validate_by_element(
+      data    = '123'
+      element = 'MCWM_AE_AQ'
+    ).
+    cl_abap_unit_assert=>assert_equals(
+      act = res_quan_time-type
+      exp = zcl_adata_validator=>c_type_packed
+      msg = 'MCWM_AE_AQ (QUAN 15,0 with TIME in domain) should be detected as PACKED, not TIMESTAMP.'
+    ).
+    cl_abap_unit_assert=>assert_equals( act = res_quan_time-valid exp = abap_true ).
 
   ENDMETHOD.
 

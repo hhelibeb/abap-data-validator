@@ -31,6 +31,11 @@ CLASS ltc_int4_check IMPLEMENTATION.
         ( data = '-2147483647+'  valid = abap_false )
         ( data = '-0+'           valid = abap_false )
         ( data = ''              valid = abap_false )
+        ( data = '-'             valid = abap_false )
+        ( data = '+'             valid = abap_false )
+        ( data = '-   5'         valid = abap_false )
+        ( data = '+ 123'         valid = abap_false )
+        ( data = '123 -'         valid = abap_false )
     ).
 
     LOOP AT cases ASSIGNING FIELD-SYMBOL(<case>).
@@ -55,6 +60,9 @@ CLASS ltc_int4_check IMPLEMENTATION.
         ( data = '0'               valid = abap_true )
         ( data = '0-'              valid = abap_true )
         ( data = '+0'              valid = abap_true )
+        ( data = '0000000000'      valid = abap_true )
+        ( data = '-00000000000'    valid = abap_true )
+        ( data = '+00000000000'    valid = abap_true )
         ( data = '+02147483647'    valid = abap_true )
         ( data = '000002147483647' valid = abap_true )
         ( data = '02147483647-'    valid = abap_true )

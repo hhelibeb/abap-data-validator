@@ -60,6 +60,10 @@ CLASS ltc_url_check IMPLEMENTATION.
         ( data = 'http://10.1.1.254'                         valid = abap_false )
         ( data = 'http://10.1.1.22'                          valid = abap_false )
         ( data = 'http://10.1.1.1'                           valid = abap_false )
+        ( data = 'http://127.0.0.1'                          valid = abap_false )
+        ( data = 'http://192.168.1.1'                        valid = abap_false )
+        ( data = 'http://169.254.1.1'                        valid = abap_false )
+        ( data = 'http://172.16.0.1'                         valid = abap_false )
     ).
 
     LOOP AT cases ASSIGNING FIELD-SYMBOL(<case>).
@@ -87,6 +91,10 @@ CLASS ltc_url_check IMPLEMENTATION.
         ( data = 'https://dotabap.org/'                            valid = abap_true )
         ( data = 'http://223.255.255.254'                          valid = abap_true )
         ( data = 'http://1.1.1.253'                                valid = abap_true )
+        ( data = 'http://20.1.1.1'                                 valid = abap_true )
+        ( data = 'http://80.80.80.80'                              valid = abap_true )
+        ( data = 'HTTPS://WWW.GOOGLE.COM'                          valid = abap_true )
+        ( data = 'http://Example.com/Path'                         valid = abap_true )
         ( data = 'http://example.com'                              valid = abap_true )
         ( data = 'http://例子.测试'                                 valid = abap_true )
         ( data = 'http://مثال.إختبار'                                  valid = abap_true )

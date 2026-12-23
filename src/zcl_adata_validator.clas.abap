@@ -344,9 +344,9 @@ CLASS zcl_adata_validator IMPLEMENTATION.
 
     IF descr->is_ddic_type( ).
       DATA(field_details) = descr->get_ddic_field( ).
-      CONSTANTS: timestamp_regex TYPE string VALUE '[TMP]|[TIME]|[STAMP]|[_AT]|[_ON]|[_FROM]|[_TO]'.
-      IF descr->type_kind = cl_abap_elemdescr=>typekind_packed .
-        IF ( field_details-leng = 15 AND field_details-outputlen = 19 ) AND
+      CONSTANTS: timestamp_regex TYPE string VALUE '(TMP|TIME|STAMP|_AT|_ON|_FROM|_TO)'.
+      IF descr->type_kind = cl_abap_elemdescr=>typekind_packed.
+        IF ( field_details-datatype = 'DEC' AND field_details-leng = 15 AND field_details-decimals = 0 AND field_details-outputlen = 19 ) AND
           ( contains( val = field_details-domname regex = timestamp_regex ) OR contains( val = field_details-rollname regex = timestamp_regex ) ).
           type = c_type_timestamp.
           RETURN.

@@ -19,7 +19,7 @@ CLASS ZCL_ADV_TIMESTAMP_CHECK IMPLEMENTATION.
 
     DATA(string_ts) = CONV string( data ).
 
-    IF NOT contains( val = string_ts regex = '\d{14} ?$' ).
+    IF NOT contains( val = string_ts regex = '^\d{14} ?$' ).
       RETURN.
     ENDIF.
 
